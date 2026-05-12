@@ -32,7 +32,7 @@ All dependencies are installed automatically on first run.
 
 ## How to Use
 
-1. Download the portal result template from your university portal
+1. Download the portal result template from the university portal
 2. Open ResultSync in your browser
 3. Upload your **Raw Result Sheet** — Excel, Word, or PDF
 4. Upload the **Portal Template** — must be the `.xlsx` file from the portal

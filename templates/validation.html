@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Validation — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-validation">
+
+  {% set has_errors   = (pre_errors and pre_errors|length > 0) or (validation and validation.errors|length > 0) %}
+  {% set has_warnings = validation and validation.warnings|length > 0 %}
+  {% set has_info     = validation and validation.info|length > 0 %}
+
+  <!-- ── Pre-parse errors (security/format) ── -->
+  {% if pre_errors %}
+  <div class="val-banner banner-error">
+    <div class="banner-icon">✘</div>
+    <div>
+      <h2>Files Could Not Be Opened</h2>
+      <p>The following issues were found before processing could begin. Please fix them and re-upload.</p>
+    </div>
+  </div>
+
+  <div class="issues-panel">
+    {% for e in pre_errors %}
+    <div class="issue-card issue-error">
+      <div class="issue-header">
+        <span class="issue-badge badge-error">ERROR</span>
+        <span class="issue-file">{{ e.file }}</span>
+      </div>
+      <p class="issue-message">{{ e.message }}</p>
+      {% if e.detail %}<p class="issue-detail">{{ e.detail }}</p>{% endif %}
+      {% if e.action %}<p class="issue-action"><strong>Action:</strong> {{ e.action }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="val-actions">
+    <a href="/" class="btn btn-secondary">← Upload Corrected Files</a>
+  </div>
+
+  <!-- ── Validation errors (logic/data) ── -->
+  {% elif validation and not validation.passed %}
+  <div class="val-banner banner-error">
+    <div class="banner-icon">✘</div>
+    <div>
+      <h2>{{ validation.errors|length }} Issue{{ 's' if validation.errors|length != 1 }} Found</h2>
+      <p>All issues must be fixed in your source files before the transfer can proceed. Every issue is listed below.</p>
+    </div>
+  </div>
+
+  {% if validation.errors %}
+  <h3 class="section-heading section-error">Errors — Must Fix</h3>
+  <div class="issues-panel">
+    {% for e in validation.errors %}
+    <div class="issue-card issue-error">
+      <div class="issue-header">
+        <span class="issue-badge badge-error">ERROR</span>
+        <span class="issue-code">{{ e.code }}</span>
+        <span class="issue-file">{{ e.file }}</span>
+      </div>
+      <p class="issue-message">{{ e.message }}</p>
+      {% if e.detail %}<p class="issue-detail">{{ e.detail }}</p>{% endif %}
+      {% if e.action %}<p class="issue-action"><strong>Action:</strong> {{ e.action }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if validation.warnings %}
+  <h3 class="section-heading section-warning">Warnings — Also Found</h3>
+  <div class="issues-panel">
+    {% for w in validation.warnings %}
+    <div class="issue-card issue-warning">
+      <div class="issue-header">
+        <span class="issue-badge badge-warning">WARNING</span>
+        <span class="issue-file">{{ w.file }}</span>
+      </div>
+      <p class="issue-message">{{ w.message }}</p>
+      {% if w.detail %}<p class="issue-detail">{{ w.detail }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="val-actions">
+    <a href="/" class="btn btn-secondary">← Upload Corrected Files</a>
+  </div>
+
+  <!-- ── Validation passed — warnings/info only ── -->
+  {% elif validation and validation.passed %}
+  <div class="val-banner banner-success">
+    <div class="banner-icon">✔</div>
+    <div>
+      <h2>Validation Passed</h2>
+      <p>No blocking errors were found. Review any warnings below, then confirm to proceed with the transfer.</p>
+    </div>
+  </div>
+
+  <!-- Stats summary -->
+  {% if validation.stats %}
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-number">{{ validation.stats.portal_total }}</div>
+      <div class="stat-label">Students on Portal</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ validation.stats.raw_total }}</div>
+      <div class="stat-label">Students in Raw Sheet</div>
+    </div>
+    <div class="stat-card stat-highlight">
+      <div class="stat-number">{{ validation.stats.matched }}</div>
+      <div class="stat-label">Will Be Transferred</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ validation.stats.only_in_portal }}</div>
+      <div class="stat-label">Portal-Only (Left Blank)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ validation.stats.only_in_raw }}</div>
+      <div class="stat-label">Raw-Only (Not on Portal)</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if has_warnings %}
+  <h3 class="section-heading section-warning">⚠ Warnings — Please Review</h3>
+  <div class="issues-panel">
+    {% for w in validation.warnings %}
+    <div class="issue-card issue-warning">
+      <div class="issue-header">
+        <span class="issue-badge badge-warning">WARNING</span>
+        <span class="issue-file">{{ w.file }}</span>
+      </div>
+      <p class="issue-message">{{ w.message }}</p>
+      {% if w.detail %}<p class="issue-detail">{{ w.detail }}</p>{% endif %}
+      {% if w.action %}<p class="issue-action"><strong>Action:</strong> {{ w.action }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if has_info %}
+  <h3 class="section-heading section-info">ℹ Information</h3>
+  <div class="issues-panel">
+    {% for i in validation.info %}
+    <div class="issue-card issue-info">
+      <div class="issue-header">
+        <span class="issue-badge badge-info">INFO</span>
+        <span class="issue-file">{{ i.file }}</span>
+      </div>
+      <p class="issue-message">{{ i.message }}</p>
+      {% if i.detail %}<p class="issue-detail">{{ i.detail }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Confirmation form -->
+  <form action="/transfer" method="POST" id="transfer-form">
+    <div class="confirm-box">
+      {% if has_warnings %}
+      <label class="confirm-check">
+        <input type="checkbox" id="confirm-warnings" onchange="toggleTransferBtn()" />
+        I have reviewed the warnings above and wish to proceed with the transfer.
+      </label>
+      {% endif %}
+      <div class="val-actions">
+        <a href="/" class="btn btn-secondary">← Go Back</a>
+        <button type="submit" class="btn btn-primary"
+                id="transfer-btn"
+                {% if has_warnings %}disabled{% endif %}>
+          ⚡ Proceed with Transfer
+        </button>
+      </div>
+    </div>
+  </form>
+
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleTransferBtn() {
+  const cb  = document.getElementById('confirm-warnings');
+  const btn = document.getElementById('transfer-btn');
+  if (cb && btn) btn.disabled = !cb.checked;
+}
+</script>
+{% endblock %}

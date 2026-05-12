@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Upload Files — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-upload">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>Result Score Transfer</h1>
+    <p class="hero-sub">Upload your raw result sheet and the portal template. ResultSync will match students by matric number and fill in the CA and Exam scores automatically.</p>
+  </div>
+
+  <!-- Upload error banner -->
+  {% if upload_error %}
+  <div class="alert alert-error">
+    <span class="alert-icon">✘</span>
+    <div>
+      <strong>Upload Error</strong>
+      <p>{{ upload_error }}</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Upload form -->
+  <form action="/process" method="POST" enctype="multipart/form-data" id="upload-form">
+    <div class="upload-grid">
+
+      <!-- Zone A: Raw Result Sheet -->
+      <div class="upload-zone" id="zone-raw" onclick="triggerPick('raw_file')">
+        <div class="zone-icon">📄</div>
+        <div class="zone-label">Raw Result Sheet</div>
+        <div class="zone-hint">Your personal result record<br><small>Excel (.xlsx), Word (.docx), or PDF (.pdf)</small></div>
+        <div class="zone-status" id="raw-status">Click or drag file here</div>
+        <input type="file" name="raw_file" id="raw_file" accept=".xlsx,.docx,.pdf" hidden onchange="fileSelected(this, 'raw-status', 'zone-raw')" required />
+      </div>
+
+      <!-- Zone B: Portal Template -->
+      <div class="upload-zone" id="zone-portal" onclick="triggerPick('portal_file')">
+        <div class="zone-icon">🏛️</div>
+        <div class="zone-label">Portal Result Template</div>
+        <div class="zone-hint">Downloaded from the university portal<br><small>(the official upload sheet)</small></div>
+        <div class="zone-status" id="portal-status">Click or drag file here</div>
+        <input type="file" name="portal_file" id="portal_file" accept=".xlsx" hidden onchange="fileSelected(this, 'portal-status', 'zone-portal')" required />
+      </div>
+
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" id="process-btn" disabled>
+        <span class="btn-icon">⚡</span> Process Files
+      </button>
+      <p class="form-note">Both files must be selected before processing</p>
+    </div>
+  </form>
+
+  <!-- Instructions -->
+  <details class="instructions">
+    <summary>📋 Instructions &amp; Requirements</summary>
+    <div class="instructions-body">
+      <div class="inst-grid">
+        <div class="inst-block">
+          <h4>✔ Before you upload</h4>
+          <ul>
+            <li>Raw result sheet: <strong>Excel (.xlsx)</strong>, <strong>Word (.docx)</strong>, or <strong>PDF (.pdf)</strong></li>
+            <li>Portal template must remain <strong>.xlsx</strong> (downloaded from the portal)</li>
+            <li>The raw result sheet must contain <strong>one sheet per course</strong></li>
+            <li>Ensure the raw sheet has columns for <strong>Matric Number</strong>, <strong>CA Score</strong>, and <strong>Exam Score</strong></li>
+            <li>Matric numbers must be <strong>11 digits</strong>, formatted as text not numbers in Excel</li>
+          </ul>
+        </div>
+        <div class="inst-block">
+          <h4>⚡ What ResultSync does</h4>
+          <ul>
+            <li>Matches students by matric number across both files</li>
+            <li>Transfers only CA and Exam scores — nothing else is changed</li>
+            <li>The portal template filename is preserved exactly</li>
+            <li>Generates an audit report documenting every action taken</li>
+          </ul>
+        </div>
+        <div class="inst-block">
+          <h4>⚠ Important notes</h4>
+          <ul>
+            <li>Students on the portal but not in the raw sheet are left blank</li>
+            <li>Students in the raw sheet but not on the portal are logged in the audit report</li>
+            <li>A blank CA or Exam in the raw sheet is not treated as zero</li>
+            <li>All errors are shown together before any file is written</li>
+          </ul>
+        </div>
+        <div class="inst-block">
+          <h4>🔒 Your data is safe</h4>
+          <ul>
+            <li>ResultSync runs entirely on your device</li>
+            <li>No student data is sent to any server</li>
+            <li>Uploaded files are deleted immediately after processing</li>
+            <li>Output files are cleared after 24 hours</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </details>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Enable drag-and-drop on upload zones
+  ['zone-raw', 'zone-portal'].forEach(zoneId => {
+    const zone = document.getElementById(zoneId);
+    const inputId = zoneId === 'zone-raw' ? 'raw_file' : 'portal_file';
+    const statusId = zoneId === 'zone-raw' ? 'raw-status' : 'portal-status';
+
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        const input = document.getElementById(inputId);
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        input.files = dt.files;
+        fileSelected(input, statusId, zoneId);
+      }
+    });
+  });
+</script>
+{% endblock %}

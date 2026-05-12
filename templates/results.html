@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Transfer Complete — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-results">
+
+  <!-- Success banner -->
+  <div class="val-banner banner-success">
+    <div class="banner-icon">✔</div>
+    <div>
+      <h2>Transfer Complete</h2>
+      <p>
+        {% if course_meta.course_code %}{{ course_meta.course_code }} — {% endif %}
+        {% if course_meta.course_title %}{{ course_meta.course_title }}{% endif %}
+        {% if course_meta.session %} &nbsp;|&nbsp; {{ course_meta.session }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  <!-- Summary stats -->
+  <div class="stats-grid">
+    <div class="stat-card stat-highlight">
+      <div class="stat-number">{{ transfer_report.transferred_full|length }}</div>
+      <div class="stat-label">Full Transfers<br><small>(CA + Exam)</small></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ transfer_report.transferred_ca_only|length }}</div>
+      <div class="stat-label">CA Only<br><small>(Exam was blank)</small></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ transfer_report.transferred_exam_only|length }}</div>
+      <div class="stat-label">Exam Only<br><small>(CA was blank)</small></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ transfer_report.no_score_found|length }}</div>
+      <div class="stat-label">Left Blank<br><small>(not in raw sheet)</small></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-number">{{ transfer_report.not_on_portal|length }}</div>
+      <div class="stat-label">Not on Portal<br><small>(in raw only)</small></div>
+    </div>
+  </div>
+
+  <!-- Download buttons -->
+  <div class="download-panel">
+    <div class="download-card download-primary">
+      <div class="dl-icon">📥</div>
+      <div class="dl-info">
+        <div class="dl-title">Filled Portal Template</div>
+        <div class="dl-name">{{ output_fname }}</div>
+        <div class="dl-note">Ready to upload to the university portal</div>
+      </div>
+      <a href="/download/{{ session_id }}/output" class="btn btn-primary btn-download">
+        Download
+      </a>
+    </div>
+
+    <div class="download-card">
+      <div class="dl-icon">📊</div>
+      <div class="dl-info">
+        <div class="dl-title">Audit Report</div>
+        <div class="dl-name">{{ audit_fname }}</div>
+        <div class="dl-note">Full record of every action taken</div>
+      </div>
+      <a href="/download/{{ session_id }}/audit" class="btn btn-secondary btn-download">
+        Download
+      </a>
+    </div>
+  </div>
+
+  <!-- Inline audit preview -->
+  {% if transfer_report.transferred_full or transfer_report.transferred_ca_only or transfer_report.transferred_exam_only %}
+  <details class="audit-preview" open>
+    <summary>📋 Preview — Transferred Students</summary>
+    <div class="table-wrap">
+      <table class="result-table">
+        <thead>
+          <tr>
+            <th>Matric Number</th>
+            <th>CA Written</th>
+            <th>Exam Written</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in transfer_report.transferred_full %}
+          <tr class="row-success">
+            <td>{{ r.matric }}</td>
+            <td>{{ r.ca if r.ca is not none else '—' }}</td>
+            <td>{{ r.exam if r.exam is not none else '—' }}</td>
+            <td><span class="badge-success">Full Transfer</span></td>
+          </tr>
+          {% endfor %}
+          {% for r in transfer_report.transferred_ca_only %}
+          <tr class="row-warning">
+            <td>{{ r.matric }}</td>
+            <td>{{ r.ca if r.ca is not none else '—' }}</td>
+            <td>—</td>
+            <td><span class="badge-warning">CA Only</span></td>
+          </tr>
+          {% endfor %}
+          {% for r in transfer_report.transferred_exam_only %}
+          <tr class="row-warning">
+            <td>{{ r.matric }}</td>
+            <td>—</td>
+            <td>{{ r.exam if r.exam is not none else '—' }}</td>
+            <td><span class="badge-warning">Exam Only</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+
+  {% if transfer_report.no_score_found %}
+  <details class="audit-preview">
+    <summary>⚠ Portal Students with No Score in Raw Sheet ({{ transfer_report.no_score_found|length }})</summary>
+    <div class="table-wrap">
+      <table class="result-table">
+        <thead><tr><th>Matric Number</th><th>Note</th></tr></thead>
+        <tbody>
+          {% for r in transfer_report.no_score_found %}
+          <tr class="row-warning">
+            <td>{{ r.matric }}</td>
+            <td>Registered on portal — no score found in raw sheet. Left blank.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+
+  {% if transfer_report.not_on_portal %}
+  <details class="audit-preview">
+    <summary>ℹ Raw Sheet Students Not on Portal ({{ transfer_report.not_on_portal|length }})</summary>
+    <div class="table-wrap">
+      <table class="result-table">
+        <thead><tr><th>Matric Number</th><th>CA</th><th>Exam</th><th>Note</th></tr></thead>
+        <tbody>
+          {% for r in transfer_report.not_on_portal %}
+          <tr class="row-info">
+            <td>{{ r.matric }}</td>
+            <td>{{ r.ca if r.ca is not none else '—' }}</td>
+            <td>{{ r.exam if r.exam is not none else '—' }}</td>
+            <td>Wrote exam but not registered on portal. Score not transferred.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+
+  <!-- Action buttons -->
+  <div class="val-actions" style="margin-top:2rem;">
+    <a href="/" class="btn btn-primary">⚡ Process Another Course</a>
+  </div>
+
+  <p class="disclaimer">
+    ResultSync generated this output automatically. All scores reflect values from your uploaded raw result sheet.
+    The original portal template was not modified. Keep the audit report as your official record.
+  </p>
+
+</div>
+{% endblock %}
